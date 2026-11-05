@@ -126,17 +126,17 @@
       ],
       "properties": {
         "cnr_id": "ComfyUI-Google-AI-Studio",
-        "ver": "083aa5b59732affd44159e63b47d2da9861c6f68",
+        "ver": "1.3.0",
         "Node name for S&R": "GoogleAIStudioImageGen"
       },
       "widgets_values": [
         "a comedian at a show infront of a brick wall",
         "",
-        "gemini-3.1-flash-image-preview",
+        "gemini-nano-banana-2.1",
         "",
         "1:1",
-        "BLOCK_NONE",
-        "ALLOW_ALL"
+        "1K",
+        ""
       ]
     },
     {
@@ -165,17 +165,18 @@
       ],
       "properties": {
         "cnr_id": "ComfyUI-Google-AI-Studio",
-        "ver": "083aa5b59732affd44159e63b47d2da9861c6f68",
+        "ver": "1.3.0",
         "Node name for S&R": "GoogleAIStudioTextGen"
       },
       "widgets_values": [
-        "Tell me a single line joke about women.",
+        "Tell me a single line joke about programmers.",
         "",
-        "gemini-3.1-pro-preview",
-        "you are a raw comedian who makes dirty jokes",
+        "gemini-3.8-flash",
+        "you are a witty stand-up comedian",
         0.7,
-        1024,
-        "off"
+        4096,
+        "default",
+        ""
       ]
     },
     {
@@ -214,15 +215,17 @@
       ],
       "properties": {
         "cnr_id": "ComfyUI-Google-AI-Studio",
-        "ver": "083aa5b59732affd44159e63b47d2da9861c6f68",
+        "ver": "1.3.0",
         "Node name for S&R": "GoogleAIStudioTTS"
       },
       "widgets_values": [
         "What's going on!?",
         "",
-        "gemini-2.5-flash-preview-tts",
+        "gemini-3.8-flash-tts",
         "Kore (Firm)",
-        "Say in comedically with laughing:"
+        "comedic and laughing",
+        "",
+        ""
       ]
     },
     {
@@ -251,13 +254,13 @@
       ],
       "properties": {
         "cnr_id": "ComfyUI-Google-AI-Studio",
-        "ver": "083aa5b59732affd44159e63b47d2da9861c6f68",
+        "ver": "1.3.0",
         "Node name for S&R": "GoogleAIStudioMultiSpeakerTTS"
       },
       "widgets_values": [
         "Fred: Knock Knock!\nBob: Who's there?\nFred: Luke!\nBob: Luke who?\nFred: Luke through the keyhole to see me!",
         "",
-        "gemini-2.5-flash-preview-tts",
+        "gemini-3.8-flash-tts",
         "Fred",
         "Kore (Firm)",
         "Bob",
@@ -265,7 +268,9 @@
         "",
         "Zephyr (Bright)",
         "",
-        "Charon (Informative)"
+        "Charon (Informative)",
+        "playful",
+        ""
       ]
     }
   ],

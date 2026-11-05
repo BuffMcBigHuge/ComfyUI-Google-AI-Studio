@@ -1,18 +1,22 @@
 # ComfyUI Google AI Studio Nodes
 
-This custom node package provides integration with Google AI Studio's latest APIs for ComfyUI, including Text-to-Speech (TTS), Text Generation, and Image Generation (Nano Banana) using the `google-genai` [Google Gen AI SDK](https://github.com/googleapis/python-genai) (Google AI Studio).
+This custom node package integrates Google AI Studio / Gemini API into ComfyUI: text generation, Nano Banana image generation and editing, image understanding/tagging, Gemini Omni video generation, and Gemini TTS.
+
+Updated **November 2026** for the current Gemini API. Uses the [`google-genai`](https://github.com/googleapis/python-genai) SDK.
 
 ![ComfyUI Google AI Studio Nodes](images/image.png)
 
 ## Features
 
-- **Text Generation**: Generate creative text, stories, essays using Gemini models
-- **Image Generation**: Create stunning images using Google's Gemini (free) and Imagen (paid) models
-- **Image Editing**: Edit existing images using Gemini 2.5 Flash with multimodal input support
-- **Batch Processing**: Process multiple images simultaneously in a single API call
-- **Google AI Studio TTS**: Convert text to speech using Google's Gemini TTS models
-- **Multi-Speaker TTS**: Generate conversations with multiple distinct voices
-- **30+ Voice Options**: Choose from a wide variety of high-quality voices with style descriptions
+- **Text Generation** — Gemini 4 Argon, Gemini 3.8 Flash, 3.6 Flash, 3.5 Flash-Lite, 3.1 models
+- **Image Generation & Editing** — Nano Banana 2.1, Nano Banana 2, Nano Banana 2 Lite, Nano Banana Pro
+- **Vision / Image Recognition** — describe an image, generate tagging prompts, or ask a custom question
+- **Video Generation & Editing** — Gemini Omni 1.2 Flash with native audio, 3–15 seconds, 24 fps
+- **Text-to-Speech** — Gemini 3.8 Flash TTS and Flash-Lite TTS, with `style` direction and custom voice IDs
+- **Multi-Speaker TTS** — 2 speakers in one request, 3–4 speakers synthesized turn by turn
+- **Model List node** — query the live model catalog instead of waiting for a code update
+- **Model override** — every generation node accepts a free-text model ID for brand-new models
+- **Batch image input** — up to 14 reference images for Nano Banana, up to 6 for Omni
 
 ## Installation
 
@@ -22,109 +26,223 @@ This custom node package provides integration with Google AI Studio's latest API
    git clone https://github.com/BuffMcBigHuge/ComfyUI-Google-AI-Studio.git
    ```
 
-2. Install the required dependencies:
+2. Install the dependencies:
    ```bash
    cd ComfyUI-Google-AI-Studio
    pip install -r requirements.txt
    ```
+   `google-genai>=2.25.0` is required for Gemini 3.8 TTS (`SpeechMetadata`).
 
-3. Get your Google AI Studio API key:
+3. Get a Google AI Studio API key:
    - Visit [https://aistudio.google.com/](https://aistudio.google.com/)
-   - Sign up or log in
    - Generate an API key
-   - Keep this key secure
 
-4. Restart ComfyUI
+4. Restart ComfyUI.
+
+API keys can be entered on each node, or supplied through the `GOOGLE_API_KEY` / `GEMINI_API_KEY` environment variable. Keys are passed per client and are not written to `os.environ`.
 
 ## Nodes
 
-
 ### Google AI Studio Text Generator
 
-Generates text using Google's Gemini models for creative writing, essays, code, and more.
+Generates text with Gemini models.
 
-**Inputs:**
-- `prompt`: The text prompt to generate from (multiline supported)
-- `api_key`: Your Google AI Studio API key
-- `model`: Choose from Gemini models (gemini-2.5-flash, gemini-2.5-pro, gemini-3.1-pro-preview, etc.)
-- `system_instruction` (optional): Guide the model's behavior and tone
-- `temperature` (optional): Controls creativity (0.0-2.0, default 0.7)
-- `max_output_tokens` (optional): Maximum tokens to generate (1-8192, default 1024)
-- `thinking_level` (optional): Reasoning depth for Gemini 2.5/3 (off, low, medium, high)
+**Inputs**
+- `prompt` — the text prompt (multiline)
+- `api_key` — Google AI Studio API key (optional if an env var is set)
+- `model` — see the text model table below
+- `system_instruction` (optional) — guide the model's behavior
+- `temperature` (optional) — **legacy Gemini 1.x/2.x only**. `temperature`, `top_p`, and `top_k` are deprecated from Gemini 3.6 onward and are not sent to Gemini 3+ models.
+- `max_output_tokens` (optional) — 1–65536, default 4096. Includes thinking tokens.
+- `thinking_level` (optional) — `default`, `low`, `medium`, `high`
+- `model_override` (optional) — free-text model ID; overrides the dropdown
 
-**Output:**
-- `text`: Generated text content
+**Output**
+- `text` — generated text
 
 ### Google AI Studio Image Generator
 
-Creates images using Google's Gemini and Imagen models from text descriptions.
+Generates and edits images with the Nano Banana family.
 
-**Available Models:**
-- `gemini-3.1-flash-image-preview` - **Free tier** (default, Nano Banana 2)
-- `gemini-3-pro-image-preview` - **Free tier** (Nano Banana Pro)
-- `gemini-2.5-flash-image` - **Free tier** (Nano Banana, efficient)
-- `imagen-4.0-fast-generate-001` - **Paid tier** (Imagen 4 Fast)
-- `imagen-4.0-generate-001` - **Paid tier** (Imagen 4)
-- `imagen-4.0-ultra-generate-001` - **Paid tier** (Imagen 4 Ultra)
-- `imagen-3.0-fast-generate-001` - **Paid tier** (Imagen 3 Fast)
+**Inputs**
+- `prompt` — image description or editing instruction
+- `api_key` — Google AI Studio API key
+- `model` — see the image model table below
+- `input_image` (optional) — reference image(s) for editing or multi-image fusion
+- `negative_prompt` (optional) — appended to the prompt as `Avoid: ...`
+- `aspect_ratio` (optional) — supported values vary by model (see below)
+- `image_size` (optional) — `1K`, `2K`, `4K`
+- `model_override` (optional) — free-text model ID
 
-**Inputs:**
-- `prompt`: Description of the image to generate or edit
-- `api_key`: Your Google AI Studio API key
-- `model`: Choose from available models above
-- `input_image` (optional): Input image(s) for editing/modification - supports batch processing *(⚠️ Gemini models only)*
-- `negative_prompt` (optional): What you don't want in the image *(works with all models)*
-- `aspect_ratio` (optional): Image proportions *(⚠️ Imagen only - ignored for Gemini)*
-- `safety_filter_level` (optional): Content filtering *(⚠️ Imagen only - ignored for Gemini)*
-- `person_generation` (optional): People generation controls *(⚠️ Imagen only - ignored for Gemini)*
+**Output**
+- `image` — generated image (a batch if the model returns several images)
+
+**Notes**
+- Imagen support was removed: Imagen 4 was shut down on **August 17, 2026**. The replacement is `gemini-nano-banana-2.1`.
+- `gemini-3.1-flash-lite-image` supports **1K only**.
+- `gemini-2.5-flash-image` always outputs 1K; `image_size` is ignored for it.
+- Up to 14 reference images are supported by Nano Banana 2.1 / 2 / Pro. Nano Banana 2 Lite is not optimized for multiple references.
+
+### Google AI Studio Vision
+
+Image recognition and tagging. This is the node requested in issue #4.
+
+**Inputs**
+- `image` — input image (batches are processed one at a time)
+- `api_key` — Google AI Studio API key
+- `model` — a vision-capable Gemini text model
+- `mode` — `Describe`, `Tags`, or `Custom prompt`
+- `prompt` (optional) — used as-is for `Custom prompt`; appended as extra instructions for `Describe` / `Tags`
+- `system_instruction` (optional)
+- `max_output_tokens` (optional) — default 2048
+- `thinking_level` (optional)
+- `model_override` (optional)
+
+**Output**
+- `text` — description, tag list, or answer. Batched images are joined with `Image N:` headers.
+
+**Tagging example:** choose `Tags` and add:
+
+> Use lowercase Danbooru-style tags, underscore-separated, no duplicates.
+
+### Google AI Studio Omni Video
+
+Generates and edits video with Gemini Omni Flash, including native audio.
+
+**Inputs**
+- `prompt` — scene description, camera movement, lighting, and audio direction
+- `api_key` — Google AI Studio API key
+- `model` — `gemini-omni-1.2-flash` (default) or `gemini-omni-1.1-flash`
+- `first_frame` (optional) — starting image
+- `last_frame` (optional) — ending image for interpolation (duration must be 3–10 s)
+- `reference_images` (optional) — up to 6 images for character/object consistency
+- `aspect_ratio` — `16:9` (default) or `9:16`
+- `resolution` — `360p`, `720p` (default), `1080p`, `4k`
+- `duration` — 3–15 seconds, default 10
+- `task` — `auto` (default), `text_to_video`, `image_to_video`, `reference_to_video`, `edit`, `extend`
+- `previous_interaction_id` (optional) — ID from an earlier run, for conversational editing or extension
+- `delivery` — `inline` (default) or `uri` (use for videos larger than ~4 MB)
+- `frame_step` — keep every Nth frame to reduce memory (default 1). With `N > 1` the returned batch is effectively `24/N` fps, so set the VHS frame rate to `24/N`.
+- `max_side` — longest side of returned frames in pixels (default 1280, `0` keeps the original)
+- `model_override` (optional)
+
+**Outputs**
+- `frames` — IMAGE batch (24 fps when `frame_step=1`; `24/N` fps otherwise)
+- `audio` — the native audio track
+- `interaction_id` — pass this back into `previous_interaction_id` for edits/extensions
+
+**Notes**
+- `edit` and `extend` require a `previous_interaction_id`.
+- First/last-frame interpolation supports 3–10 seconds; single-image and text-to-video support up to 15 seconds.
+- Omni does not support system instructions, temperature, `top_p`, stop sequences, or negative-prompt fields. Put negatives in the prompt ("No dialogue", "No extra sound effects").
+- English is fully supported; other languages may vary.
+- 1080p and 4k are upscaled by the API.
+- Use `VHS_VideoCombine` (Video Helper Suite) to assemble the returned frames and audio into an MP4.
 
 ### Google AI Studio TTS
 
-Converts text to speech using Google's Gemini TTS models.
+Converts text to speech with Gemini 3.8 TTS.
 
-**Inputs:**
-- `text`: The text to convert to speech (multiline supported)
-- `api_key`: Your Google AI Studio API key
-- `model`: Choose between `gemini-2.5-flash-preview-tts` or `gemini-2.5-pro-preview-tts`
-- `voice`: Select from 30+ available voices (Kore, Puck, Zephyr, etc.)
-- `instruction_prefix` (optional): Add style instructions like "Say cheerfully:" or "Read slowly:"
+**Inputs**
+- `text` — the text to speak (verbatim for Gemini 3.8)
+- `api_key` — Google AI Studio API key
+- `model` — `gemini-3.8-flash-tts` (default) or `gemini-3.8-flash-lite-tts`
+- `voice` — one of the 30 prebuilt voices
+- `style` (optional) — delivery direction, e.g. `cheerful and friendly`, `whispered urgently`, `out of breath`. Sent as `speech_metadata.style` for Gemini 3.8, so it is not read aloud.
+- `custom_voice_id` (optional) — a `voice_...` ID from Voice design / Voice replication; overrides the voice dropdown
+- `model_override` (optional)
 
-**Output:**
-- `audio`: Audio data compatible with ComfyUI audio nodes
+**Output**
+- `audio` — ComfyUI AUDIO (24 kHz)
+
+**Notes**
+- Gemini 3.8 TTS returns a complete WAV file; the node handles both WAV and legacy raw PCM.
+- Inline vocal tags such as `<laugh>`, `<sigh>`, `<breath>`, and `<short pause>` can be placed directly in `text`.
+- Legacy preview TTS models are still selectable so old workflows load, but they shut down on **November 17, 2026**.
 
 ### Google AI Studio Multi-Speaker TTS
 
-Generates conversations with multiple distinct voices.
+Generates dialogue with multiple voices.
 
-**Inputs:**
-- `transcript`: Multi-line text with speaker names (format: "Speaker Name: dialogue")
-- `api_key`: Your Google AI Studio API key  
-- `model`: TTS model selection
-- `speaker1_name` / `speaker1_voice`: First speaker configuration
-- `speaker2_name` / `speaker2_voice`: Second speaker configuration
-- `speaker3_name` / `speaker3_voice` (optional): Third speaker
-- `speaker4_name` / `speaker4_voice` (optional): Fourth speaker
+**Inputs**
+- `transcript` — lines in `Speaker Name: dialogue` format
+- `api_key` — Google AI Studio API key
+- `model` — TTS model
+- `speaker1_name` / `speaker1_voice` … `speaker4_name` / `speaker4_voice`
+- `style` (optional) — applied to every turn
+- `model_override` (optional)
 
-**Output:**
-- `audio`: Multi-speaker audio data
+**Output**
+- `audio` — combined dialogue
 
-**Model Capabilities:**
+**Notes**
+- Gemini 3.8 TTS supports **2 speakers per native request**. With 3–4 active speakers, the node synthesizes each turn separately and concatenates the audio with short gaps.
+- Each speaker name must match the transcript prefix exactly (case-insensitive).
 
-| Feature | Gemini Models (Free) | Imagen Models (Paid) |
-|---------|---------------------|---------------------|
-| Text-to-image | ✅ | ✅ |
-| Image-to-image editing | ✅ | ❌ |
-| Negative prompts | ✅ (in main prompt) | ✅ (separate parameter) |
-| Aspect ratio control | ❌ | ✅ |
-| Safety filter levels | ❌ (built-in safety) | ✅ |
-| Person generation control | ❌ | ✅ |
+### Google AI Studio Model List
 
-**Output:**
-- `image`: Generated image compatible with ComfyUI image nodes
+Lists the model IDs available to the supplied API key, one per line.
+
+**Inputs**
+- `api_key`
+- `filter` — `All`, `Text`, `Image`, `TTS`, `Video`
+
+**Output**
+- `models` — newline-separated model IDs
+
+Use this when a new model ships before this package is updated, then paste the ID into any node's `model_override` field.
+
+## Model reference (November 2026)
+
+### Text models
+
+| Model | Status | Notes |
+|-------|--------|-------|
+| `gemini-4-argon` | GA | Flagship; 1M context, 65K output, thinking low/medium/high |
+| `gemini-3.8-flash` | GA | Default; 1M context, 65K output, thinking low/medium/high |
+| `gemini-3.6-flash` | GA | Previous Flash; thinking minimal/low/medium/high |
+| `gemini-3.5-flash-lite` | GA | Fastest 3.5; default thinking minimal |
+| `gemini-3.1-flash-lite` | GA | Shutdown May 7, 2027 |
+| `gemini-3.1-pro-preview` | Preview | No shutdown date announced |
+| `gemini-3-flash-preview` | Preview | Replacement: 3.6 Flash |
+| `gemini-2.5-flash-lite` | Legacy | Not deprecated |
+| `gemini-2.5-flash` | Deprecated | Routes to 3.5 Flash-Lite on Dec 1, 2026 |
+| `gemini-2.5-pro` | Deprecated | Routes to 3.8 Flash on Dec 1, 2026 |
+
+### Image models
+
+| Model | Status | Resolutions | Aspect ratios |
+|-------|--------|-------------|---------------|
+| `gemini-nano-banana-2.1` | GA (default) | 1K, 2K, 4K | 14 (incl. 1:4, 4:1, 1:8, 8:1) |
+| `gemini-3.1-flash-image` | GA (deprecated in favor of 2.1) | 1K, 2K, 4K (API also supports 512px) | 14 |
+| `gemini-3.1-flash-lite-image` | GA | 1K only | 14 |
+| `gemini-3-pro-image` | GA | 1K, 2K, 4K | 10 (no 1:4/4:1/1:8/8:1) |
+| `gemini-2.5-flash-image` | Legacy | 1K only | 10 |
+
+Supported aspect ratios:
+- **14:** `1:1`, `1:4`, `1:8`, `2:3`, `3:2`, `3:4`, `4:1`, `4:3`, `4:5`, `5:4`, `8:1`, `9:16`, `16:9`, `21:9`
+- **10:** `1:1`, `2:3`, `3:2`, `3:4`, `4:3`, `4:5`, `5:4`, `9:16`, `16:9`, `21:9`
+
+### TTS models
+
+| Model | Status | Languages |
+|-------|--------|-----------|
+| `gemini-3.8-flash-tts` | GA (default) | 130+ |
+| `gemini-3.8-flash-lite-tts` | GA | 101+ |
+| `gemini-3.1-flash-tts-preview` | Shuts down Nov 17, 2026 | — |
+| `gemini-2.5-flash-preview-tts` | Shuts down Nov 17, 2026 | — |
+| `gemini-2.5-pro-preview-tts` | Shuts down Nov 17, 2026 | — |
+
+### Video models
+
+| Model | Status | Notes |
+|-------|--------|-------|
+| `gemini-omni-1.2-flash` | GA (default) | 3–15 s, 360p/720p/1080p/4k, native audio, 24 fps |
+| `gemini-omni-1.1-flash` | Transition | Routes to 1.2 on Dec 3, 2026 |
 
 ## Available Voices
 
-The following 30 voices are available, each with distinct characteristics:
+The 30 prebuilt studio voices:
 
 | Voice | Style | Voice | Style | Voice | Style |
 |-------|--------|-------|--------|-------|--------|
@@ -139,166 +257,138 @@ The following 30 voices are available, each with distinct characteristics:
 | Achird | Friendly | Zubenelgenubi | Casual | Vindemiatrix | Gentle |
 | Sadachbia | Lively | Sadaltager | Knowledgeable | Sulafat | Warm |
 
-## Supported Languages
-
-The TTS models automatically detect input language and support 24 languages including:
-- English (US, India)
-- Spanish (US)
-- French (France)
-- German (Germany)
-- Italian (Italy)
-- Portuguese (Brazil)
-- Japanese (Japan)
-- Korean (Korea)
-- Chinese (Simplified, Traditional)
-- Hindi (India)
-- Arabic (Egyptian)
-- Russian (Russia)
-- And more...
+Gemini 3.8 TTS also supports the **Extended Voice Library** (hundreds of voices), **Voice design**, **Voice replication**, and **Voice remixing**. Paste a `voice_...` ID into `custom_voice_id` to use a custom voice.
 
 ## Usage Examples
 
-### Text Generation Example
-1. Add a "Google AI Studio Text Generator" node
-2. Enter your prompt: `"Write a creative short story about a robot learning to paint"`
-3. Enter your API key
-4. Select model: `gemini-2.5-flash`
-5. Adjust temperature for creativity (0.7 for balanced, 1.5 for very creative)
-6. Connect output to text display or save node
+### Text generation
+1. Add **Google AI Studio Text Generator**
+2. Prompt: `Write a short story about a robot learning to paint`
+3. Model: `gemini-3.8-flash`
+4. Connect the output to a text display or save node
 
-### Image Generation Example
-1. Add a "Google AI Studio Image Generator" node
-2. Enter your prompt: `"A serene Japanese garden with cherry blossoms and a small pond"`
-3. Enter your API key
-4. Select model: `gemini-3.1-flash-image-preview` (free tier, default)
-5. For advanced controls (paid tier), switch to `imagen-4.0-generate-001` and adjust aspect ratio, safety settings
-6. Connect output to image preview or save node
+### Image generation
+1. Add **Google AI Studio Image Generator**
+2. Prompt: `A serene Japanese garden with cherry blossoms and a small pond`
+3. Model: `gemini-nano-banana-2.1`
+4. Aspect ratio: `16:9`, image size: `2K`
 
-### Image Editing Example
-1. Add a "Google AI Studio Image Generator" node
-2. Connect an input image to the `input_image` parameter
-3. Enter your editing prompt: `"Add a rainbow in the sky and make it look more vibrant"`
-4. Enter your API key
-5. Select a Gemini model (2.5 Flash or 3.1 Flash Image - image editing only works with Gemini models)
-6. Connect output to image preview or save node
+### Image editing
+1. Connect an image to `input_image`
+2. Prompt: `Add a rainbow in the sky and make it look more vibrant`
+3. Model: `gemini-nano-banana-2.1`
 
-### Batch Image Processing Example
-1. Add a "Google AI Studio Image Generator" node
-2. Connect a batch of images to the `input_image` parameter (e.g., from an image batch loader)
-3. Enter your editing prompt: `"Apply vintage film effect to these images"`
-4. Enter your API key
-5. Select a Gemini model - all images in the batch will be sent in a single API call
-6. Connect output to image preview or save node
+### Tagging / image recognition
+1. Add **Google AI Studio Vision**
+2. Connect an image
+3. Mode: `Tags`
+4. Extra prompt: `Use lowercase Danbooru-style tags, underscore-separated, no duplicates.`
 
-### Basic TTS Example
-1. Add a "Google AI Studio TTS" node
-2. Enter your text: `"Welcome to my podcast! Today we're discussing AI."`
-3. Enter your API key
-4. Select voice: `Kore`
-5. Connect output to audio preview or save node
+### Video generation
+1. Add **Google AI Studio Omni Video**
+2. Prompt: `A continuous unbroken shot of a paper airplane gliding through a library. Sound design: quiet room tone, distant footsteps. No dialogue.`
+3. Duration: `8`, resolution: `720p`
+4. Connect `frames` and `audio` to **VHS_VideoCombine** with frame rate `24`
 
-### Multi-Speaker Conversation Example
-1. Add a "Google AI Studio Multi-Speaker TTS" node
-2. Enter transcript:
+### TTS with style
+1. Add **Google AI Studio TTS**
+2. Text: `Welcome to my podcast! Today we're discussing AI.`
+3. Voice: `Kore (Firm)`
+4. Style: `warm and enthusiastic`
+
+### Multi-speaker conversation
+1. Add **Google AI Studio Multi-Speaker TTS**
+2. Transcript:
    ```
    Host: Welcome to Tech Talk!
    Guest: Thanks for having me on the show.
    Host: Let's dive into today's topic.
    ```
-3. Configure speakers:
-   - Speaker 1: `Host` with voice `Kore`
-   - Speaker 2: `Guest` with voice `Puck`
-4. Connect output to audio nodes
-
-### Style Control Example
-Use the `instruction_prefix` to control speech style:
-- `"Say cheerfully:"` - Upbeat delivery
-- `"Read slowly and clearly:"` - Careful pronunciation
-- `"Speak in a whisper:"` - Quiet, intimate tone
-- `"Say with excitement:"` - Energetic delivery
+3. Speaker 1: `Host` / `Kore`; Speaker 2: `Guest` / `Puck`
 
 ## Technical Details
 
-- **Audio Format**: 24kHz, 16-bit PCM, mono/stereo
-- **Context Window**: 32k tokens maximum
-- **Output Format**: ComfyUI-compatible audio tensors
-- **API Rate Limits**: Subject to Google AI Studio quotas
+- **TTS audio**: 24 kHz, mono, 16-bit PCM; Gemini 3.8 returns WAV on unary requests
+- **Video**: 24 fps; native audio; 3–15 seconds; 16:9 or 9:16
+- **Text context**: up to 1M tokens on Gemini 3.8 Flash / 4 Argon
+- **Image output**: 1K = 1024px class, 2K = 2048px class, 4K = 4096px class (varies by aspect ratio)
+- **API rate limits**: subject to your Google AI Studio tier
 
 ## Troubleshooting
 
-### Common Issues
+### `503 UNAVAILABLE` — "model is currently experiencing high demand"
+A transient Google-side error. Re-queue the workflow or try again in a minute. Trying a different model (e.g. `gemini-3.6-flash`) also works.
 
-1. **"Google AI SDK not installed"**
-   - Run: `pip install google-genai`
+### `429 RESOURCE_EXHAUSTED`
+You hit a quota or rate limit. Check your plan and limits at [https://ai.dev/rate-limit](https://ai.dev/rate-limit). Some models (notably Nano Banana 2.1) have no free-tier quota.
 
-2. **"API key is required"**
-   - Get your key from [https://aistudio.google.com/](https://aistudio.google.com/)
-   - Ensure the key is entered correctly
+### `module 'google.genai.types' has no attribute 'SpeechMetadata'`
+Your SDK is too old for Gemini 3.8 TTS. Upgrade:
+```bash
+pip install --upgrade "google-genai>=2.25.0"
+```
 
-3. **"TTS generation failed"**
-   - Check your internet connection
-   - Verify API key is valid and has quota remaining
-   - Ensure text is within the 32k token limit
+### `temperature` has no effect
+Sampling parameters are deprecated from Gemini 3.6 onward. The node only sends `temperature` to Gemini 1.x/2.x models. Use a system instruction for deterministic behavior instead.
 
-4. **Audio playback issues**
-   - Ensure ComfyUI audio nodes are properly connected
-   - Check that audio preview nodes support the format
+### Imagen models are gone
+Imagen 4 was shut down on **August 17, 2026**. Use `gemini-nano-banana-2.1` instead.
 
-### API Limits
-- Free tier: Limited requests per minute
-- Check your usage at [Google AI Studio](https://aistudio.google.com/)
+### Old workflows show a missing model
+Models that were shut down (Imagen, Gemini 2.0, TTS previews) are either removed or kept only for compatibility. Use **Google AI Studio Model List** to find the current ID, then paste it into `model_override`.
 
 ## Support
 
-For issues specific to these nodes:
-- Check the [Issues](https://github.com/BuffMcBigHuge/ComfyUI-Google-AI-Studio/issues) page
-- Review the troubleshooting section above
-
-For Google AI Studio API issues:
-- Visit [Google AI Studio documentation](https://ai.google.dev/gemini-api/docs)
-- Check the [Google AI Forum](https://discuss.ai.google.dev/)
+- [Issues](https://github.com/BuffMcBigHuge/ComfyUI-Google-AI-Studio/issues)
+- [Gemini API documentation](https://ai.google.dev/gemini-api/docs)
+- [Gemini API changelog](https://ai.google.dev/gemini-api/docs/changelog)
+- [Gemini API deprecations](https://ai.google.dev/gemini-api/docs/deprecations)
 
 ## License
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+MIT License — see [LICENSE](LICENSE).
 
 ## Changelog
 
-### v1.2.0 - Model Updates & Thinking Control
+### v1.3.0 — November 2026 model refresh
 
-#### 🆕 New Features
-- **Thinking Level**: Optional `thinking_level` parameter for Text Generator (off, low, medium, high) - controls reasoning depth for Gemini 2.5/3 models
+#### 🆕 New nodes
+- **Google AI Studio Vision** — image description, tagging prompts, and custom questions (issue #4)
+- **Google AI Studio Omni Video** — Gemini Omni 1.2 Flash video generation/editing with native audio, first/last-frame interpolation, reference images, and interaction IDs for follow-up edits
+- **Google AI Studio Model List** — query the live model catalog (issue #3)
 
-#### 🔄 Model Updates (per [Gemini API changelog](https://ai.google.dev/gemini-api/docs/changelog) & [deprecations](https://ai.google.dev/gemini-api/docs/deprecations))
-- **Text Generator**: Added gemini-3.1-pro-preview, gemini-3.1-flash-lite-preview, gemini-3-flash-preview, gemini-2.5-pro, gemini-2.5-flash, gemini-2.5-flash-lite. Removed deprecated gemini-3-pro-preview, gemini-2.0-flash-001. Default: gemini-2.5-flash
-- **Image Generator**: Added gemini-3.1-flash-image-preview (Nano Banana 2), imagen-4.0-fast-generate-001, imagen-4.0-ultra-generate-001. Default: gemini-3.1-flash-image-preview
+#### 🔄 Model updates
+- **Text**: added `gemini-4-argon`, `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`. Default is now `gemini-3.8-flash`. Removed shut-down `gemini-2.0-*` and `gemini-3-pro-preview`.
+- **Image**: added `gemini-nano-banana-2.1` (default), `gemini-3.1-flash-image`, `gemini-3.1-flash-lite-image`, `gemini-3-pro-image`. Removed shut-down Imagen 4 models and the Imagen-only code path.
+- **TTS**: added `gemini-3.8-flash-tts` (default) and `gemini-3.8-flash-lite-tts`.
+- **Video**: added Gemini Omni 1.2 Flash.
 
----
+#### 🔄 API updates
+- Image generation now uses `image_config` with `aspect_ratio` and `image_size`; Gemini models support aspect ratio and resolution natively.
+- TTS uses `speech_metadata.style` for Gemini 3.8 (style is no longer read aloud) and handles WAV output.
+- Multi-speaker TTS uses native 2-speaker requests and per-turn synthesis for 3–4 speakers.
+- `temperature` is no longer sent to Gemini 3.6+ models (sampling parameters removed).
+- `max_output_tokens` raised to 65536.
+- `thinking_level` now uses `default` instead of the misleading `off`.
+- API keys are passed per client instead of mutating `os.environ`.
+- Automatic function calling is disabled (no extra round trips or warnings).
+- Video requests use a 15-minute timeout and bypass the SDK's automatic retry, so a 429 quota error fails immediately instead of hanging the queue for hours.
+- Added `model_override` to every generation node for brand-new model IDs.
+- Added clear error messages for blocked prompts, quota errors, and missing images/audio.
 
-### v1.1.0 - Image Editing & Batch Processing
-
-![Image Editing Example](images/image-2.png)
-*New Feature: Image editing with Gemini 2.5 Flash - example shows transforming Darth Vader with the prompt "put the character on the beach"*
-
-#### 🆕 New Features
-- **Image Editing Support**: Added Gemini 2.5 Flash image editing capabilities
-  - Edit existing images with text prompts using multimodal input
-  - Supports single images or batch processing
-  - Works with all ComfyUI image nodes and workflows
-
-- **Gemini 3 Models**: Added support for `gemini-3-pro-preview` and `gemini-3-pro-image-preview`.
-- **Gemini 2.5 Flash Image Model**: Updated to `gemini-2.5-flash-image`.
-- **Imagen 4**: Added `imagen-4.0-generate-001`.
-  - Latest Google image generation model
-  - Free tier access with advanced capabilities
-  - Enhanced image quality and prompt understanding
-
-#### 🔄 Improvements
-- Enhanced Image Generator node with optional `input_image` parameter
-- Updated API integration with proper multimodal Content/Part structure
-- Improved batch processing efficiency for multiple images
-- Better error handling for image conversion and processing
+#### ⚠️ Breaking changes
+- Imagen models and the Imagen-only inputs (`safety_filter_level`, `person_generation`) were removed.
+- The TTS `instruction_prefix` input was replaced by `style`.
+- `max_output_tokens` default is now 4096 (includes thinking tokens).
 
 ---
 
-**Note**: This is an unofficial community-created integration. Google AI Studio is a product of Google LLC. 
+### v1.2.0 — Model Updates & Thinking Control
+- Added `thinking_level` to the Text Generator.
+- Added Gemini 3.1 / 3 models and Nano Banana 2 / Pro image models.
+
+### v1.1.0 — Image Editing & Batch Processing
+- Added Gemini image editing with multimodal input and batch support.
+- Added Gemini 3 and Imagen 4 models.
+
+**Note**: This is an unofficial community integration. Google AI Studio and Gemini are products of Google LLC.
